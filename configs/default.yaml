@@ -1,0 +1,117 @@
+# ============================================
+# Causal-CFG Default Configuration
+# ============================================
+
+experiment:
+  name: "causal-cfg-v1"
+  seed: 42
+  output_dir: "./outputs"
+  log_interval: 50
+  save_interval: 1000
+  eval_interval: 2000
+
+# ---- Local model paths (change these for your server) ----
+model_paths:
+  tokenizer: "/root/autodl-tmp/mrg/bert"
+  swin: "/root/autodl-tmp/mrg/swin-tiny"
+  biomed_bert: "/root/autodl-tmp/mrg/biomedbert"
+  chexbert: "/root/autodl-tmp/mrg/chexbert"
+  vocab_size: 30522
+
+data:
+  dataset: "iu_xray"
+  data_dir: "./data/iu_xray"
+  processed_dir: "./data/processed"
+  kb_dir: "./data/kb"
+  max_seq_len: 256
+  max_images_per_sample: 2
+  image_size: 224
+  num_workers: 4
+  pin_memory: true
+
+tokenizer:
+  name: "/root/autodl-tmp/mrg/bert"
+  pad_token_id: 0
+  bos_token_id: 101
+  eos_token_id: 102
+
+encoder:
+  backbone: "/root/autodl-tmp/mrg/swin-tiny"
+  hidden_dim: 768
+  num_diseases: 14
+  freeze_after_epoch: 3
+  cls_loss_weight: 0.5
+  pretrained: true
+  use_attention_pool: true
+  attn_entropy_weight: 0.01
+
+rag:
+  enabled: true
+  hidden_dim: 768
+  num_triplets: 14
+  top_k: 1
+  trainable: true
+
+decoder:
+  vocab_size: 30522
+  d_model: 768
+  nhead: 8
+  num_layers: 6
+  dim_feedforward: 2048
+  dropout: 0.1
+  max_seq_len: 512
+  alpha: 0.5
+  use_contrastive: true
+
+rl:
+  enabled: true
+  algorithm: "grpo"
+  num_samples: 4
+  eps_clip: 0.2
+  gamma: 1.0
+  w_ipw: 1.0
+  w_causal: 0.5
+  w_cider: 0.5
+  kl_coef: 0.01
+  ipw_temperature: 1.0
+
+training_phase1:
+  num_epochs: 30
+  batch_size: 2
+  gradient_accumulation_steps: 16
+  learning_rate: 2.0e-4
+  lr_scheduler: "cosine"
+  warmup_steps: 1000
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+  label_smoothing: 0.1
+  mixed_precision: "fp16"
+  gradient_checkpointing: true
+
+training_phase2:
+  num_epochs: 10
+  batch_size: 2
+  learning_rate: 1.0e-6
+  lr_scheduler: "constant"
+  warmup_steps: 0
+  max_grad_norm: 0.5
+  mixed_precision: "fp16"
+
+generation:
+  max_length: 256
+  min_length: 30
+  temperature: 1.0
+  top_k: 0
+  top_p: 0.9
+  num_beams: 3
+  do_sample: false
+  repetition_penalty: 1.2
+
+ablation:
+  remove_rag: false
+  remove_contrastive: false
+  remove_rl: false
+  remove_cls_loss: false

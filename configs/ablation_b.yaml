@@ -1,0 +1,6 @@
+# Ablation B: Remove Module C (Contrastive Decoding)
+ablation:
+  remove_rag: false
+  remove_contrastive: true
+  remove_rl: false
+  remove_cls_loss: false

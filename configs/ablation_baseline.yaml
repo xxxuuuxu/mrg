@@ -1,0 +1,6 @@
+# Ablation Baseline: Remove B, C, D (Encoder-Decoder only)
+ablation:
+  remove_rag: true
+  remove_contrastive: true
+  remove_rl: true
+  remove_cls_loss: false

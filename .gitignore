@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Model checkpoints (too large, download from HuggingFace)
+bert/
+biomedbert/
+swin-tiny/
+
+# Data (too large)
+data/
+
+# Outputs
+outputs/
+
+# IDE
+.vscode/
+.idea/
+
+# Sensitive docs (innovation points, paper framework)
+CLAUDE.md
+HANDOFF.md
+HANDOFF_R2GEN.md
+PAPER_GUIDE.md
+description.md
+
+# Claude Code (local)
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

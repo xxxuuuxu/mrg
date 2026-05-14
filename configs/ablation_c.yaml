@@ -1,0 +1,6 @@
+# Ablation C: Remove Module D (RL Fine-tuning)
+ablation:
+  remove_rag: false
+  remove_contrastive: false
+  remove_rl: true
+  remove_cls_loss: false

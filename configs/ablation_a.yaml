@@ -1,0 +1,7 @@
+# Ablation A: Remove Module B (RAG Knowledge Base)
+# Inherits from default.yaml, overrides ablation flags
+ablation:
+  remove_rag: true
+  remove_contrastive: false
+  remove_rl: false
+  remove_cls_loss: false

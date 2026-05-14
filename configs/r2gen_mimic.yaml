@@ -1,0 +1,122 @@
+# ============================================
+# Causal-CFG v2 — R2Gen Baseline on MIMIC-CXR
+#
+# Architecture: ResNet-101 + 3-layer Transformer Decoder
+#               + Learnable KB (orthogonal init) + Contrastive Decoding
+#
+# Based on HANDOFF_R2GEN.md Phase 1-3.
+# ============================================
+
+experiment:
+  name: "r2gen-mimic"
+  seed: 42
+  output_dir: "./outputs/r2gen_mimic"
+  log_interval: 100
+  save_interval: 5000
+  eval_interval: 5000
+
+model_paths:
+  tokenizer: "/root/autodl-tmp/mrg/bert"
+  swin: "/root/autodl-tmp/mrg/swin-tiny"
+  biomed_bert: "/root/autodl-tmp/mrg/biomedbert"
+  chexbert: "/root/autodl-tmp/mrg/chexbert"
+  vocab_size: 30522
+
+data:
+  dataset: "mimic_cxr"
+  data_dir: "./data/mimic_cxr"
+  processed_dir: "./data/processed"
+  kb_dir: "./data/kb_mimic_v5"       # Only used for disease_labels, not KB vectors
+  max_seq_len: 256
+  max_images_per_sample: 1
+  image_size: 224
+  num_workers: 8
+  pin_memory: true
+
+tokenizer:
+  name: "/root/autodl-tmp/mrg/bert"
+  pad_token_id: 0
+  bos_token_id: 101
+  eos_token_id: 102
+
+encoder:
+  backbone: "resnet101"
+  weights_path: null                   # 本地 ResNet-101 权重路径，设为 null 则自动从 torchvision 下载
+  hidden_dim: 768
+  num_diseases: 14
+  freeze_after_epoch: 2
+  cls_loss_weight: 0.5
+  pretrained: true
+  use_attention_pool: true
+  attn_entropy_weight: 0.01
+
+rag:
+  enabled: true
+  hidden_dim: 768
+  num_triplets: 14
+  top_k: 1
+  trainable: true                    # KB vectors are always learnable (orthogonal init)
+
+decoder:
+  vocab_size: 30522
+  d_model: 768
+  nhead: 8
+  num_layers: 3                      # R2Gen standard: 3 layers (not 6)
+  dim_feedforward: 2048
+  dropout: 0.1
+  max_seq_len: 512
+  alpha: 0.5
+  use_contrastive: true
+
+rl:
+  enabled: true
+  algorithm: "grpo"
+  num_samples: 4
+  eps_clip: 0.2
+  gamma: 1.0
+  w_ipw: 1.0
+  w_causal: 0.5
+  w_cider: 0.5
+  kl_coef: 0.01
+  ipw_temperature: 1.0
+
+training_phase1:
+  num_epochs: 10
+  batch_size: 4                      # ResNet-101 heavier than Swin-T, reduce batch
+  gradient_accumulation_steps: 8     # effective batch = 32
+  learning_rate: 2.0e-4
+  lr_scheduler: "cosine"
+  warmup_steps: 2000
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+  label_smoothing: 0.1
+  mixed_precision: "bf16"             # bf16 指数范围同 fp32，不会溢出；不支持则用 "fp32"
+  gradient_checkpointing: false      # R2Gen's 3-layer decoder is light, no need
+
+training_phase2:
+  num_epochs: 5
+  batch_size: 4
+  learning_rate: 1.0e-6
+  lr_scheduler: "constant"
+  warmup_steps: 0
+  max_grad_norm: 0.5
+  mixed_precision: "bf16"             # bf16 指数范围同 fp32，不会溢出；不支持则用 "fp32"
+
+generation:
+  max_length: 256
+  min_length: 30
+  temperature: 1.0
+  top_k: 0
+  top_p: 0.9
+  num_beams: 3
+  do_sample: false
+  repetition_penalty: 1.2
+
+ablation:
+  remove_rag: false
+  remove_contrastive: false
+  remove_rl: false
+  remove_cls_loss: false
